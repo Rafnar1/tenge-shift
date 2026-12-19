@@ -67,6 +67,13 @@ python -m tools.fetch_mendeley --per-folder 130
 
 Each file is checked against the published SHA-256. Most images show several notes of one denomination; the `Mix` folder (several denominations) is not used. These are photos taken by other people, not shop scans, so the shift to my photos is a change of notes, places, cameras and framing.
 
+**New 2000 and 10000 notes.** The dataset has only the old design of these two notes, but most 2000 and 10000 notes in my test set are the new "Saka Style" design. I added 11 official pictures of the new notes (10 after deduplication) (National Bank of Kazakhstan, via its site and news sites; pages in `data/web_sources.csv`). This was decided before any training, knowing which notes are in the test set. The pictures are always in train, never in val. They have no open licence, so the files are not in the repository.
+
+```bash
+python -m tools.select_mendeley     # copy to data/web/<class>/, write data/web_sources.csv
+python -m tools.add_press_images    # official pictures of the new notes
+```
+
 `tools/fetch_web.py` (Wikimedia Commons, Openverse) was the first plan. It gave no images: the robots.txt of both sites disallows the API paths it needs, and the script respects that.
 
 Every training image has a row in `data/web_sources.csv` (license, author, page URL). There is no synthetic data.
@@ -74,9 +81,9 @@ Every training image has a row in `data/web_sources.csv` (license, author, page 
 ## Method
 
 - **Same architecture in both arms** (ResNet18, 224 px), so the only difference is ImageNet pretraining.
-- Same augmentation, epoch budget (40), early stopping (val macro-F1, patience 8), AdamW + cosine LR, class-balanced sampling, and cross-entropy without label smoothing (smoothing would confound the calibration study).
+- Same augmentation, epoch budget (40), early stopping (val macro-F1, patience 8), AdamW + cosine LR, sampling balanced by class and, inside a class, by note design (old / new), and cross-entropy without label smoothing (smoothing would confound the calibration study).
 - Images are **letterboxed** (padded to a square), never centre-cropped, because banknotes are about 2:1 and a crop cuts off the digits.
-- Duplicates (pHash ≤ 4) are removed. Near-duplicates (pHash ≤ 10, same class) and images from the same source page stay in the same split.
+- Duplicates (pHash ≤ 4) are removed. Near-duplicates (pHash ≤ 10, same class) and images from the same source page stay in the same split. The Mendeley photos were shot in series, so every 10 consecutive file numbers count as one page.
 - **Calibration:** temperature T fitted on val logits by minimising NLL. ECE uses 15 equal-width bins. Reliability diagrams are drawn before and after scaling, for val and phone.
 - **Selective prediction:** abstain if `max softmax(z/T) < τ`. τ is the lowest threshold whose answered-set accuracy on **val** is ≥ 95% (maximum coverage at that target). It is then applied unchanged to phone photos.
 - **Main comparison:** fine-tuned vs scratch, phone macro-F1, 3 seeds. The 95% CI comes from a paired bootstrap over the same phone photos (10,000 iterations): each iteration averages macro-F1 over seeds, then takes the difference.

@@ -9,3 +9,5 @@ smoke/
 .env
 # original phone photos (archive); only the ingested copies in data/test_phone are committed
 data/phone_raw/
+# training images: rebuilt by tools (Mendeley: download script; press: no open licence). Sources are cited in data/web_sources.csv
+data/web/

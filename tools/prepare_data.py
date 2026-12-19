@@ -67,10 +67,11 @@ def main():
 
     src_csv = Path(P["web_sources"])
     if src_csv.exists():
-        src = pd.read_csv(src_csv, dtype=str)[["file_id", "page_url", "license", "synthetic"]]
+        src = pd.read_csv(src_csv, dtype=str)[["file_id", "page_url", "license", "synthetic", "source", "query"]]
         df = df.merge(src, on="file_id", how="left")
     else:
-        df["page_url"], df["license"], df["synthetic"] = np.nan, np.nan, np.nan
+        for col in ["page_url", "license", "synthetic", "source", "query"]:
+            df[col] = np.nan
     missing_src = df[df["license"].isna()]
 
     print(f"hashing {len(df)} web images ...")
@@ -124,6 +125,10 @@ def main():
     _, val_idx = next(sgkf.split(df, df["class"], df["group"]))
     df["split"] = "train"
     df.loc[val_idx, "split"] = "val"
+    # official pictures of the new notes (tools.add_press_images) are for training only
+    df.loc[df["source"] == "press", "split"] = "train"
+    # design (old / new) comes from the source folder; the training sampler balances it
+    df["design"] = np.where(df["query"].fillna("").str.contains("_new"), "new", "old")
 
     # 5) leakage check against the frozen test set
     test = list_images(P["test_dir"])
@@ -135,7 +140,7 @@ def main():
             leaks.append((str(test[ti]), df.path[wi], int(Dt[ti, wi])))
 
     Path(P["splits"]).parent.mkdir(parents=True, exist_ok=True)
-    df[["path", "file_id", "class", "group", "split", "license", "page_url"]].to_csv(P["splits"], index=False)
+    df[["path", "file_id", "class", "group", "split", "design", "license", "page_url"]].to_csv(P["splits"], index=False)
 
     # report
     counts = df.pivot_table(index="class", columns="split", values="path", aggfunc="count", fill_value=0)

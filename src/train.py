@@ -29,19 +29,23 @@ def make_loaders(cfg, seed):
     tr_df, va_df = load_split(cfg, "train"), load_split(cfg, "val")
     T = cfg["train"]
     g = torch.Generator().manual_seed(seed)
+    keep = T["num_workers"] > 0  # do not restart the loader processes every epoch (slow on Windows)
     tr_ds = ImageTable(tr_df, build_transforms(cfg["image_size"], train=True))
     va_ds = ImageTable(va_df, build_transforms(cfg["image_size"], train=False))
     if T["balanced_sampler"]:
-        counts = np.bincount(tr_df["label"], minlength=len(cfg["classes"]))
-        w = 1.0 / counts[tr_df["label"].values]
+        # every class is drawn equally often, and inside a class every design (old / new) too
+        n_images = tr_df.groupby(["label", "design"])["path"].transform("count")
+        n_designs = tr_df.groupby("label")["design"].transform("nunique")
+        w = (1.0 / (n_images * n_designs)).to_numpy()
         sampler = WeightedRandomSampler(torch.as_tensor(w, dtype=torch.double), len(tr_df),
                                         replacement=True, generator=g)
         tr = DataLoader(tr_ds, T["batch_size"], sampler=sampler, num_workers=T["num_workers"],
-                        worker_init_fn=seed_worker, generator=g, drop_last=True)
+                        worker_init_fn=seed_worker, generator=g, drop_last=True, persistent_workers=keep)
     else:
         tr = DataLoader(tr_ds, T["batch_size"], shuffle=True, num_workers=T["num_workers"],
-                        worker_init_fn=seed_worker, generator=g, drop_last=True)
-    va = DataLoader(va_ds, T["batch_size"], shuffle=False, num_workers=T["num_workers"])
+                        worker_init_fn=seed_worker, generator=g, drop_last=True, persistent_workers=keep)
+    va = DataLoader(va_ds, T["batch_size"], shuffle=False, num_workers=T["num_workers"],
+                    persistent_workers=keep)
     return tr, va, tr_df, va_df
 
 

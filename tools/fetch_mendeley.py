@@ -7,6 +7,7 @@ Folder names are the authors' labels; look at the images before copying them to 
 
   python -m tools.fetch_mendeley --list              # only count files per folder
   python -m tools.fetch_mendeley --per-folder 130
+  python -m tools.fetch_mendeley --folders 5000_old --per-folder 40
 
 Re-running skips files that are already there.
 """
@@ -44,9 +45,9 @@ def download(job):
     error = ""
     for attempt in range(5):
         # the server throttles bursts: short pause before every file, longer after a failure
-        time.sleep(0.5 if attempt == 0 else 5 * 2 ** attempt)
+        time.sleep(0.5 if attempt == 0 else 5 * attempt)
         try:
-            r = requests.get(details["download_url"], headers=HEADERS, timeout=120)
+            r = requests.get(details["download_url"], headers=HEADERS, timeout=(10, 30))
             r.raise_for_status()
             if hashlib.sha256(r.content).hexdigest() != details["sha256_hash"]:
                 error = f"bad checksum, got {len(r.content)} bytes of {r.headers.get('Content-Type')}"
@@ -63,6 +64,7 @@ def main():
     p = base_parser(__doc__)
     p.add_argument("--list", action="store_true")
     p.add_argument("--per-folder", type=int, default=130)
+    p.add_argument("--folders", nargs="+", default=FOLDERS, choices=FOLDERS)
     a = p.parse_args()
     cfg = load_config(a.config, a.set)
 
@@ -77,7 +79,7 @@ def main():
         return
 
     jobs = []
-    for name in FOLDERS:
+    for name in a.folders:
         out = Path(cfg["paths"]["raw_dir"]) / "mendeley" / name
         out.mkdir(parents=True, exist_ok=True)
         group = sorted(files[name], key=lambda f: f["filename"])
