@@ -1,0 +1,11 @@
+# downloaded candidates before hand-sorting (not labels, not cited yet)
+data/raw/
+# weights are hosted externally (link in README); predictions/logits ARE committed
+*.pt
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+smoke/
+.env
+# original phone photos (archive); only the ingested copies in data/test_phone are committed
+data/phone_raw/

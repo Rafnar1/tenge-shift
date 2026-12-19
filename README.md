@@ -1,0 +1,158 @@
+# Tenge banknotes: can the model be trusted outside the lab?
+
+DSSC5113 final project, Option A. Individual work.
+
+## Research question
+
+How much macro-F1 does a Kazakhstani banknote classifier lose when it is trained on web images and tested on my own phone photos, and can calibrated confidence tell it when to abstain?
+
+## Hypotheses (written and committed BEFORE any experiment)
+
+- **H1.** A fine-tuned ImageNet ResNet18 has higher macro-F1 on my phone photos than the same ResNet18 trained from scratch, and the 95% paired-bootstrap CI of the difference excludes 0.
+- **H2.** Both models lose macro-F1 from web validation to phone photos, and the from-scratch model loses more.
+- **H3.** Temperature scaling (fitted on validation) lowers ECE on validation, but on phone photos ECE stays clearly higher than on validation. Calibration fitted in-distribution does not fix shift-induced overconfidence.
+- **H4.** The abstention threshold chosen on validation for 95% accuracy gives less than 95% accuracy on the answered phone photos.
+
+## Task and classes
+
+6 classes = denomination of a circulating tenge banknote: `500, 1000, 2000, 5000, 10000, 20000`. These are the denominations I had in hand for the phone test set; the choice was made before any training.
+Series (older / newer design) and side (front / back) are recorded as metadata, not as classes.
+
+| Split | Source | Role |
+|---|---|---|
+| train | openly licensed web images (`data/web/`, sources in `data/web_sources.csv`) | fitting |
+| val | held-out web images, group-aware split | all choices: epochs, lr, temperature, abstain threshold |
+| test | **my own phone photos** (`data/test_phone/`, `data/test_meta.csv`) | used once, at the end |
+
+## Labeling rules
+
+General rule: the label is the denomination a careful person can read or recognise **from this image alone**. If they could not, the image is excluded, not guessed.
+
+| Case | Decision |
+|---|---|
+| Front or back side | Include. Label = denomination; `side` goes in metadata. |
+| Older and newer design of the same denomination | Include, same class; `series` goes in metadata. |
+| Note partly hidden (fingers, fold, frame edge) | Include if the denomination digits or a design unique to it are visible; otherwise exclude. |
+| Several notes in one image | Web: exclude unless all notes are the same denomination. Test: never; one note per photo by protocol. |
+| Specimen notes (overprinted "ҮЛГІ / ОБРАЗЕЦ") | Include in web training; they look like the real note. |
+| Commemorative notes, pre-2006 designs, coins, fakes, drawings, collages, edited images | Exclude: not the target distribution. |
+| Watermarked stock photos | Include if the note itself is fully readable. |
+| Strong blur in a phone photo | Include in test if a human can still read the denomination. It is a realistic condition, and the abstain mechanism should catch it. |
+
+`docs/labeling_examples/` holds one included and one excluded example per row. **TODO: add your own examples.**
+
+## Test-set protocol (phone photos)
+
+- 245 photos: 500 (10), 1000 (17), 2000 (61), 5000 (75), 10000 (64), 20000 (18). `note_id` records the physical note.
+- 14 photos had a second note in the frame; it was cropped out before the test set was frozen (`_crop` in `original_name`). Three photos with an unreadable denomination were excluded.
+- **Limitation:** many photos are series of the same scene (same floor, same room light), so they are not 245 independent samples: there are 61 scenes (`scene` in `test_meta.csv`). `src.analyze` therefore also reports a bootstrap over scenes. The classes 500, 1000 and 20000 are small, so their F1 is noisy.
+- Vary conditions on purpose and record them in `test_meta.csv`:
+  - `light`: day (window), indoor (room light), warm_lamp, dim, flash, backlit
+  - `angle`: flat (top-down), tilted (~30°), steep (~60°)
+  - `background`: plain (table), patterned (carpet, fabric), textured (wood floor), cluttered, hand-held (`hand`)
+  - `side`: front / back; `series`; `occlusion`: none / partial
+- Privacy: no faces, documents, cards or screens in the frame. `tools/ingest_phone_photos.py` re-encodes every photo **without EXIF** (no GPS, no device data). Export HEIC photos as JPEG first.
+- The test set is committed and pushed **before training**. It is never edited afterwards. A wrong label found later is reported as `label_error` in the failure gallery, not fixed.
+- Web sources and phone photos never overlap. `tools/prepare_data.py` stops with an error on any near-identical pair.
+
+## Training data and sources
+
+Training images come from a public dataset, used with the instructor's approval:
+
+> Yerzhan M., Sadyk U. *Kazakh Banknote Image Dataset*, version 1, Mendeley Data, 2025, https://data.mendeley.com/datasets/gyw87k93yb/1, licence CC BY 4.0. Changes made: subset of folders, images shrunk to 1024 px, EXIF removed.
+
+```bash
+python -m tools.fetch_mendeley --per-folder 130
+```
+
+Each file is checked against the published SHA-256. Most images show several notes of one denomination; the `Mix` folder (several denominations) is not used. These are photos taken by other people, not shop scans, so the shift to my photos is a change of notes, places, cameras and framing.
+
+`tools/fetch_web.py` (Wikimedia Commons, Openverse) was the first plan. It gave no images: the robots.txt of both sites disallows the API paths it needs, and the script respects that.
+
+Every training image has a row in `data/web_sources.csv` (license, author, page URL). There is no synthetic data.
+
+## Method
+
+- **Same architecture in both arms** (ResNet18, 224 px), so the only difference is ImageNet pretraining.
+- Same augmentation, epoch budget (40), early stopping (val macro-F1, patience 8), AdamW + cosine LR, class-balanced sampling, and cross-entropy without label smoothing (smoothing would confound the calibration study).
+- Images are **letterboxed** (padded to a square), never centre-cropped, because banknotes are about 2:1 and a crop cuts off the digits.
+- Duplicates (pHash ≤ 4) are removed. Near-duplicates (pHash ≤ 10, same class) and images from the same source page stay in the same split.
+- **Calibration:** temperature T fitted on val logits by minimising NLL. ECE uses 15 equal-width bins. Reliability diagrams are drawn before and after scaling, for val and phone.
+- **Selective prediction:** abstain if `max softmax(z/T) < τ`. τ is the lowest threshold whose answered-set accuracy on **val** is ≥ 95% (maximum coverage at that target). It is then applied unchanged to phone photos.
+- **Main comparison:** fine-tuned vs scratch, phone macro-F1, 3 seeds. The 95% CI comes from a paired bootstrap over the same phone photos (10,000 iterations): each iteration averages macro-F1 over seeds, then takes the difference.
+- **Domain drop** (val − phone macro-F1): one 95% CI per model, resampling val and phone independently in each iteration.
+
+## How to reproduce
+
+```bash
+pip install -r requirements.txt
+python -m tools.ingest_phone_photos --src ~/phone_raw   # once; then fill data/test_meta.csv
+git add data/test_phone data/test_meta.csv && git commit -m "Freeze phone test set" && git push
+python -m tools.prepare_data                            # dedup, groups, split, leak check
+```
+
+Tuning on validation only (seed 0, tagged runs). Pick the lr with the best val macro-F1 per arm, write it into `configs/default.yaml`, and commit:
+
+```bash
+for lr in 1e-4 3e-4 1e-3; do
+  python -m src.train --model finetune --seed 0 --tag lr$lr --set models.finetune.lr=$lr
+  python -m src.train --model scratch  --seed 0 --tag lr$lr --set models.scratch.lr=$lr
+done
+```
+
+Everything reported in the final results:
+
+```bash
+bash run_all.sh
+# fill the `cause` column in results/errors_finetune_resnet18_s0.csv, then:
+python -m src.failures render --run finetune_resnet18_s0
+```
+
+Pipeline check on fake data (about 2 minutes on CPU; the numbers mean nothing):
+
+```bash
+python -m tools.make_smoke_data && CONFIG=configs/smoke.yaml bash run_all.sh
+```
+
+Every run, including failed ones, is appended to `experiments/log.csv`. Each test-set pass is logged in `experiments/test_access.csv`. Each `runs/<id>/` contains `run.json` (exact command + config), `env.json` (library versions, GPU, git commit), `history.csv`, val/test logits, and `test_predictions.csv`.
+
+Hardware used: **TODO** (GPU, CUDA, driver). Library versions: `requirements.txt` + `runs/*/env.json`.
+
+## Demo
+
+Trained weights: **TODO link** (download `best.pt` into `runs/finetune_resnet18_s0/`).
+
+```bash
+python demo.py my_photo.jpg
+```
+
+Colab, one cell:
+
+```python
+!git clone https://github.com/USER/tenge-shift && cd tenge-shift && pip -q install imagehash && mkdir -p runs/finetune_resnet18_s0 && wget -q -O runs/finetune_resnet18_s0/best.pt WEIGHTS_URL && python demo.py PATH_TO_PHOTO.jpg
+```
+
+## Results
+
+**TODO** after the final run: paste `results/summary.md`, then link the figures in `results/figures/` (reliability, coverage, confusion, failure gallery).
+
+## Negative result
+
+**TODO.**
+
+## Repository layout
+
+```
+configs/      default.yaml (real), smoke.yaml (fake-data check)
+tools/        fetch_web, add_manual_source, ingest_phone_photos, prepare_data, make_smoke_data
+src/          common, train, predict_test, calibrate, selective, analyze, failures
+data/         web/<class>/, web_sources.csv, test_phone/<class>/, test_meta.csv, splits.csv
+experiments/  log.csv, test_access.csv
+runs/<id>/    per-run outputs (weights not committed)
+results/      tables, summary.md, figures/
+demo.py, run_all.sh
+```
+
+## AI-use statement
+
+**TODO:** write honestly which parts were generated or assisted by AI tools, and how you checked them.

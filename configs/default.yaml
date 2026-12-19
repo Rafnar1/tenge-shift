@@ -1,0 +1,61 @@
+# Single source of truth for every script. Override any key from the CLI:
+#   python -m src.train --model finetune --seed 0 --set models.finetune.lr=1e-4
+
+# Class = denomination. Series (old 2006-type / new design) is metadata, not a class.
+classes: ["500", "1000", "2000", "5000", "10000", "20000"]
+
+paths:
+  raw_dir: data/raw                 # downloaded candidates, NOT committed (see .gitignore)
+  web_dir: data/web                 # data/web/<class>/<file_id>.jpg  — hand-sorted training sources
+  web_sources: data/web_sources.csv # one row per downloaded/saved file: origin + license
+  test_dir: data/test_phone         # data/test_phone/<class>/*.jpg — own phone photos, FROZEN
+  test_meta: data/test_meta.csv     # one row per test photo: note_id, side, series, light, angle, background
+  splits: data/splits.csv           # produced by tools.prepare_data
+  runs: runs
+  results: results
+  log: experiments/log.csv
+  test_access_log: experiments/test_access.csv
+
+split:
+  val_fraction: 0.2   # in-distribution validation = held-out web images (group-aware)
+  seed: 0
+
+dedup:
+  exact_hamming: 4    # pHash distance <= this  -> duplicate, dropped
+  near_hamming: 10    # pHash distance <= this  -> same group (kept in the same split)
+
+image_size: 224
+
+train:
+  epochs: 40
+  batch_size: 32
+  num_workers: 2
+  patience: 8          # early stopping on val macro-F1
+  balanced_sampler: true  # web data per class is uneven; sample classes equally during training
+  amp: true            # bf16 autocast on CUDA (ignored on CPU)
+  label_smoothing: 0.0 # keep 0: smoothing changes calibration and would confound the ECE study
+
+# Same architecture for both arms -> the only difference is ImageNet pretraining.
+models:
+  scratch:
+    arch: resnet18
+    pretrained: false
+    lr: 1.0e-3
+    weight_decay: 1.0e-4
+  finetune:
+    arch: resnet18
+    pretrained: true
+    lr: 3.0e-4
+    weight_decay: 1.0e-4
+
+seeds: [0, 1, 2]
+
+calibration:
+  n_bins: 15
+
+selective:
+  target_accuracy: 0.95   # pick the lowest threshold whose accepted-set accuracy on VAL >= target
+
+bootstrap:
+  n_iter: 10000
+  seed: 12345
