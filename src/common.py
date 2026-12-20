@@ -160,10 +160,44 @@ class Letterbox:
         return canvas.resize((self.size, self.size), Image.BILINEAR)
 
 
-def build_transforms(image_size: int, train: bool):
+class RandomZoomOut:
+    """With probability p shrink the picture and put it at a random place on a mean-colour square.
+
+    Crops can only make a note bigger; phone photos often show it small.
+    """
+
+    def __init__(self, min_scale: float = 0.35, p: float = 0.5):
+        self.min_scale, self.p = min_scale, p
+
+    def __call__(self, img: Image.Image) -> Image.Image:
+        if random.random() >= self.p:
+            return img
+        size = img.size[0]  # the picture is square at this point
+        small = int(size * random.uniform(self.min_scale, 1.0))
+        canvas = Image.new("RGB", (size, size), tuple(int(255 * m) for m in IMAGENET_MEAN))
+        canvas.paste(img.resize((small, small), Image.BILINEAR),
+                     (random.randint(0, size - small), random.randint(0, size - small)))
+        return canvas
+
+
+def build_transforms(image_size: int, train: bool, augment: str = "v1"):
+    """augment: v1 = main experiment; v2 = second experiment (zoom-out, any rotation, blur)."""
     norm = transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD)
     if not train:
         return transforms.Compose([Letterbox(image_size), transforms.ToTensor(), norm])
+    fill = tuple(int(255 * m) for m in IMAGENET_MEAN)
+    if augment == "v2":
+        return transforms.Compose([
+            Letterbox(int(image_size * 1.15)),
+            transforms.RandomResizedCrop(image_size, scale=(0.6, 1.0), ratio=(0.8, 1.25)),
+            transforms.RandomPerspective(distortion_scale=0.3, p=0.5, fill=fill),
+            RandomZoomOut(min_scale=0.35, p=0.5),
+            transforms.RandomRotation(180, fill=fill),
+            transforms.ColorJitter(brightness=0.4, contrast=0.4, saturation=0.3, hue=0.03),
+            transforms.RandomApply([transforms.GaussianBlur(9, sigma=(0.1, 2.5))], p=0.3),
+            transforms.ToTensor(),
+            norm,
+        ])
     # No horizontal flip: a mirrored banknote never occurs and mirrors the digits.
     return transforms.Compose([
         Letterbox(int(image_size * 1.15)),

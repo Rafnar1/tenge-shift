@@ -2,9 +2,11 @@
 #   powershell -ExecutionPolicy Bypass -File run_all.ps1 -Stage tune    # lr search, seed 0, validation only
 #   powershell -ExecutionPolicy Bypass -File run_all.ps1 -Stage main    # final runs + ONE test pass + reports
 # Watch it from another terminal:  Get-Content experiments/live.log -Wait -Tail 20
-param([ValidateSet("tune", "main")][string]$Stage, [string[]]$Lrs = @("1e-4", "3e-4", "1e-3"), [string]$Notes = "")
+#   powershell -ExecutionPolicy Bypass -File run_all.ps1 -Stage aug2    # second experiment, exploratory second test pass
+param([ValidateSet("tune", "main", "aug2")][string]$Stage, [string[]]$Lrs = @("1e-4", "3e-4", "1e-3"), [string]$Notes = "")
 Set-Location $PSScriptRoot
 $env:PYTHONUTF8 = "1"
+$env:Path = "C:\Program Files\Git\cmd;$env:Path"   # so that run logs contain the commit
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $log = Join-Path $PSScriptRoot "experiments/live.log"
 
@@ -26,15 +28,20 @@ if ($Stage -eq "tune") {
         Step $a
     } }
 } else {
-    if (Test-Path "experiments/test_access.csv") { Say "The test set was already used. Run the remaining steps by hand."; exit 1 }
-    foreach ($s in 0, 1, 2) { foreach ($m in "scratch", "finetune") { Step @("-m", "src.train", "--model", $m, "--seed", "$s") } }
+    $passes = 0
+    if (Test-Path "experiments/test_access.csv") { $passes = @(Import-Csv "experiments/test_access.csv").Count }
+    $allowed = if ($Stage -eq "aug2") { 1 } else { 0 }
+    if ($passes -gt $allowed) { Say "The test set was already used $passes time(s). Stopping."; exit 1 }
+    $config = if ($Stage -eq "aug2") { "configs/aug2.yaml" } else { "configs/default.yaml" }
+    $c = @("--config", $config)
+    foreach ($s in 0, 1, 2) { foreach ($m in "scratch", "finetune") { Step (@("-m", "src.train", "--model", $m, "--seed", "$s", "--notes", $Stage) + $c) } }
     $runs = foreach ($s in 0, 1, 2) { "scratch_resnet18_s$s"; "finetune_resnet18_s$s" }
-    Step (@("-m", "src.calibrate", "--runs") + $runs)              # T, fitted on val
-    Step (@("-m", "src.selective", "--runs") + $runs)              # tau, chosen on val
-    Step (@("-m", "src.predict_test", "--runs") + $runs + "--final")  # the single test pass
-    Step (@("-m", "src.calibrate", "--runs") + $runs)              # same T, now also reported on phone
-    Step (@("-m", "src.selective", "--runs") + $runs)
-    Step @("-m", "src.analyze")
-    foreach ($r in $runs) { Step @("-m", "src.failures", "export", "--run", $r) }
+    Step (@("-m", "src.calibrate", "--runs") + $runs + $c)              # T, fitted on val
+    Step (@("-m", "src.selective", "--runs") + $runs + $c)              # tau, chosen on val
+    Step (@("-m", "src.predict_test", "--runs") + $runs + "--final" + $c)  # the single test pass
+    Step (@("-m", "src.calibrate", "--runs") + $runs + $c)              # same T, now also reported on phone
+    Step (@("-m", "src.selective", "--runs") + $runs + $c)
+    Step (@("-m", "src.analyze") + $c)
+    foreach ($r in $runs) { Step (@("-m", "src.failures", "export", "--run", $r) + $c) }
 }
 Say "### $(Get-Date -Format 'HH:mm:ss') DONE $Stage"

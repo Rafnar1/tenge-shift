@@ -163,6 +163,12 @@ Test access: one pass, `experiments/test_access.csv`. The run logs say `no-git` 
 
 Temperature scaling can do harm. Finetune seed 1 had 100% validation accuracy, so the NLL has no finite optimum and the fit returned T = 0.04. Validation ECE became 0.000, but on phone photos mean confidence rose from 0.82 to 0.99 at 0.555 accuracy, and ECE went from 0.283 to 0.440. An easy validation set cannot calibrate a model for shifted photos. I keep this run as it is.
 
+## Second experiment: stronger augmentation (exploratory)
+
+**Designed after the main test results were known, so this is not a clean test result.** The main result above stays the main result. The first augmentation never made notes smaller, rotated by at most 15° and had no blur, while my photos have small, turned and blurred notes. `configs/aug2.yaml` adds zoom-out (scale 0.35-1, p = 0.5), rotation by any angle and Gaussian blur (p = 0.3); data, models, lr and seeds are the same (`docs/augmentation_v2.png`). One setting was tried. It uses a second pass over the phone photos, logged in `experiments/test_access.csv`.
+
+Results: pending.
+
 ## Repository layout
 
 ```

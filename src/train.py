@@ -30,7 +30,7 @@ def make_loaders(cfg, seed):
     T = cfg["train"]
     g = torch.Generator().manual_seed(seed)
     keep = T["num_workers"] > 0  # do not restart the loader processes every epoch (slow on Windows)
-    tr_ds = ImageTable(tr_df, build_transforms(cfg["image_size"], train=True))
+    tr_ds = ImageTable(tr_df, build_transforms(cfg["image_size"], train=True, augment=T.get("augment", "v1")))
     va_ds = ImageTable(va_df, build_transforms(cfg["image_size"], train=False))
     if T["balanced_sampler"]:
         # every class is drawn equally often, and inside a class every design (old / new) too
