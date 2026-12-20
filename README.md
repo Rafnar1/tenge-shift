@@ -157,7 +157,7 @@ Full tables: `results/summary.md`, `results/bootstrap.csv`, `results/calibration
 
 Figures: `results/figures/` (reliability, coverage, confusion).
 
-Test access: one pass, `experiments/test_access.csv`. The run logs say `no-git` because git was not on PATH in that shell; the code and config of all final runs are commit `6bd1fb8`, pushed before they started.
+Test access: one pass, `experiments/test_access.csv`. The run logs say `no-git` because git was not on PATH in that shell; the code and config of all final runs are commit `7b6ca28`, pushed before they started.
 
 ## Negative result
 
@@ -168,6 +168,8 @@ Temperature scaling can do harm. Finetune seed 1 had 100% validation accuracy, s
 **Designed after the main test results were known, so this is not a clean test result.** The main result above stays the main result. The first augmentation never made notes smaller, rotated by at most 15° and had no blur, while my photos have small, turned and blurred notes. `configs/aug2.yaml` adds zoom-out (scale 0.35-1, p = 0.5), rotation by any angle and Gaussian blur (p = 0.3); data, models, lr and seeds are the same (`docs/augmentation_v2.png`). One setting was tried. It uses a second pass over the phone photos, logged in `experiments/test_access.csv`.
 
 Results: pending.
+
+Commit hashes: commit messages were edited on 2026-12-20 (content and dates unchanged), so runs logged as `b5ed2ae` are commit `18922c0`.
 
 ## Repository layout
 
