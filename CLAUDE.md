@@ -44,3 +44,9 @@ changes clearly and keep code simple. Communicate with the user in Russian.
 ## Update 2026-12-20
 - Final training and the single test pass are DONE (see README Results). Never rerun predict_test or change the test set.
 - Left: student fills `cause` in results/errors_finetune_resnet18_s0.csv, then failures render; weights link; report; slides; AI-use statement.
+
+## Update 2026-12-20 (code moved)
+- All code now lives in `tenge_shift.ipynb` (student decision). `src/`, `tools/`, `demo.py`, `run_all.*` were removed from the
+  current version with a normal commit; the original scripts are in commit `d354d5a`. Do not rewrite the history.
+- Commands above that mention `src.` or `tools.` refer to that commit.
+- Second experiment (augmentation v2, exploratory) is done; report and slides are drafted in docs/.

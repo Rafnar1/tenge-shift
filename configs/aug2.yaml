@@ -1,8 +1,5 @@
 # SECOND EXPERIMENT, designed AFTER the test results of the main one were seen (exploratory).
 # Only train.augment and the output folders differ from default.yaml.
-# Single source of truth for every script. Override any key from the CLI:
-#   python -m src.train --model finetune --seed 0 --set models.finetune.lr=1e-4
-
 # Class = denomination. Series (old 2006-type / new design) is metadata, not a class.
 classes: ["500", "1000", "2000", "5000", "10000", "20000"]
 
@@ -12,7 +9,7 @@ paths:
   web_sources: data/web_sources.csv # one row per downloaded/saved file: origin + license
   test_dir: data/test_phone         # data/test_phone/<class>/*.jpg — own phone photos, FROZEN
   test_meta: data/test_meta.csv     # one row per test photo: note_id, side, series, light, angle, background
-  splits: data/splits.csv           # produced by tools.prepare_data
+  splits: data/splits.csv           # made once, see make_split in tenge_shift.ipynb
   runs: runs_aug2
   results: results_aug2
   log: experiments/log.csv

@@ -24,3 +24,4 @@ finetune_resnet18_s1,2026-12-20T10:52:36Z,d739ebc,finetune,resnet18,True,1,,0.00
 scratch_resnet18_s2,2026-12-20T10:54:10Z,d739ebc,scratch,resnet18,False,2,,0.0003,0.0001,40,,aug2,ok,,49.8,9,0.680449765376236,0.7142857142857143,523,126,11179590
 finetune_resnet18_s2,2026-12-20T10:55:04Z,d739ebc,finetune,resnet18,True,2,,0.0003,0.0001,40,,aug2,ok,,42.8,6,0.9841725214676035,0.9841269841269841,523,126,11179590
 notebook_demo,2026-12-20T13:31:09Z,f47a6fe,finetune,resnet18,True,0,notebook,0.0003,0.0001,2,,"demo from the notebook, not used",ok,,,,0.9470288273738506,,,,
+notebook_finetune_resnet18_s0,2026-12-20T13:48:20Z,d354d5a,finetune,resnet18,True,0,,0.0003,0.0001,2,,"notebook check, not used",ok,,15.5,1,0.9182513825977323,0.9126984126984127,523,126,

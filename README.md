@@ -2,6 +2,10 @@
 
 DSSC5113 final project, Option A. Individual work.
 
+**Start here: [`tenge_shift.ipynb`](tenge_shift.ipynb).** One notebook with all the code, the class distribution, the plots and explanations (text in Russian). *Run All* is safe: it recomputes the results from the saved model outputs, and does not train or touch the test set.
+
+The experiments reported here were run with Python scripts (`src/`, `tools/`). On 2026-12-20, after the experiments, the code was moved into the notebook and the scripts were removed from the current version. They are in the git history, last in commit `d354d5a`, and the commands in `runs/*/run.json` refer to them.
+
 ## Research question
 
 How much macro-F1 does a Kazakhstani banknote classifier lose when it is trained on web images and tested on my own phone photos, and can calibrated confidence tell it when to abstain?
@@ -45,15 +49,15 @@ General rule: the label is the denomination a careful person can read or recogni
 
 - 245 photos: 500 (10), 1000 (17), 2000 (61), 5000 (75), 10000 (64), 20000 (18). `note_id` records the physical note.
 - 14 photos had a second note in the frame; it was cropped out before the test set was frozen (`_crop` in `original_name`). Three photos with an unreadable denomination were excluded.
-- **Limitation:** many photos are series of the same scene (same floor, same room light), so they are not 245 independent samples: there are 61 scenes (`scene` in `test_meta.csv`). `src.analyze` therefore also reports a bootstrap over scenes. The classes 500, 1000 and 20000 are small, so their F1 is noisy.
+- **Limitation:** many photos are series of the same scene (same floor, same room light), so they are not 245 independent samples: there are 61 scenes (`scene` in `test_meta.csv`). The analysis therefore also reports a bootstrap over scenes. The classes 500, 1000 and 20000 are small, so their F1 is noisy.
 - Vary conditions on purpose and record them in `test_meta.csv`:
   - `light`: day (window), indoor (room light), warm_lamp, dim, flash, backlit
   - `angle`: flat (top-down), tilted (~30°), steep (~60°)
   - `background`: plain (table), patterned (carpet, fabric), textured (wood floor), cluttered, hand-held (`hand`)
   - `side`: front / back; `series`; `occlusion`: none / partial
-- Privacy: no faces, documents, cards or screens in the frame. `tools/ingest_phone_photos.py` re-encodes every photo **without EXIF** (no GPS, no device data). Export HEIC photos as JPEG first.
+- Privacy: no faces, documents, cards or screens in the frame. `add_phone_photos` in the notebook re-encodes every photo **without EXIF** (no GPS, no device data). Export HEIC photos as JPEG first.
 - The test set is committed and pushed **before training**. It is never edited afterwards. A wrong label found later is reported as `label_error` in the failure gallery, not fixed.
-- Web sources and phone photos never overlap. `tools/prepare_data.py` stops with an error on any near-identical pair.
+- Web sources and phone photos never overlap. `make_split` in the notebook stops with an error on any near-identical pair.
 
 ## Training data and sources
 
@@ -61,20 +65,13 @@ Training images come from a public dataset, used with the instructor's approval:
 
 > Yerzhan M., Sadyk U. *Kazakh Banknote Image Dataset*, version 1, Mendeley Data, 2025, https://data.mendeley.com/datasets/gyw87k93yb/1, licence CC BY 4.0. Changes made: subset of folders, images shrunk to 1024 px, EXIF removed.
 
-```bash
-python -m tools.fetch_mendeley --per-folder 130
-```
-
 Each file is checked against the published SHA-256. Most images show several notes of one denomination; the `Mix` folder (several denominations) is not used. These are photos taken by other people, not shop scans, so the shift to my photos is a change of notes, places, cameras and framing.
 
 **New 2000 and 10000 notes.** The dataset has only the old design of these two notes, but most 2000 and 10000 notes in my test set are the new "Saka Style" design. I added 11 official pictures of the new notes (10 after deduplication) (National Bank of Kazakhstan, via its site and news sites; pages in `data/web_sources.csv`). This was decided before any training, knowing which notes are in the test set. The pictures are always in train, never in val. They have no open licence, so the files are not in the repository.
 
-```bash
-python -m tools.select_mendeley     # copy to data/web/<class>/, write data/web_sources.csv
-python -m tools.add_press_images    # official pictures of the new notes
-```
+In the notebook: `download_mendeley` and `collect_web` (switch `DOWNLOAD_DATA`).
 
-`tools/fetch_web.py` (Wikimedia Commons, Openverse) was the first plan. It gave no images: the robots.txt of both sites disallows the API paths it needs, and the script respects that.
+A script for Wikimedia Commons and Openverse was the first plan. It gave no images: the robots.txt of both sites disallows the API paths it needs, and the script respects that.
 
 Every training image has a row in `data/web_sources.csv` (license, author, page URL). There is no synthetic data.
 
@@ -91,53 +88,37 @@ Every training image has a row in `data/web_sources.csv` (license, author, page 
 
 ## How to reproduce
 
+**Check the reported numbers** (about 30 seconds, no GPU needed):
+
 ```bash
 pip install -r requirements.txt
-python -m tools.ingest_phone_photos --src ~/phone_raw   # once; then fill data/test_meta.csv
-git add data/test_phone data/test_meta.csv && git commit -m "Freeze phone test set" && git push
-python -m tools.prepare_data                            # dedup, groups, split, leak check
+jupyter notebook tenge_shift.ipynb     # Run All
 ```
 
-Tuning on validation only (seed 0, tagged runs). Pick the lr with the best val macro-F1 per arm, write it into `configs/default.yaml`, and commit:
+The notebook recomputes macro-F1, the bootstrap intervals, ECE, thresholds and the second experiment from `runs/*/val_logits.npz` and `runs/*/test_logits.npz`, and checks the main ones against `results/`.
 
-```bash
-for lr in 1e-4 3e-4 1e-3; do
-  python -m src.train --model finetune --seed 0 --tag lr$lr --set models.finetune.lr=$lr
-  python -m src.train --model scratch  --seed 0 --tag lr$lr --set models.scratch.lr=$lr
-done
-```
+**Run the experiment again.** Switches at the top of the notebook:
 
-Everything reported in the final results:
+| switch | what it does |
+|---|---|
+| `DOWNLOAD_DATA` | downloads the Mendeley dataset and builds `data/web/` (the official pictures of the new notes have no open licence and must be added by hand) |
+| `CHECK_SPLIT` | builds the train/val split again and compares it with `data/splits.csv` |
+| `RUN_TRAINING` | trains the 6 models into `runs_notebook/`; the reported runs are not overwritten |
+| `RUN_TEST` | runs the new models on the phone photos once and logs the pass |
 
-```bash
-bash run_all.sh
-# fill the `cause` column in results/errors_finetune_resnet18_s0.csv, then:
-python -m src.failures render --run finetune_resnet18_s0
-```
+Training in the notebook gives close, not identical, numbers, because the random order of the augmentations is different. For the exact original code use `git checkout d354d5a` and `run_all.ps1` (Windows) or `run_all.sh`.
 
-Pipeline check on fake data (about 2 minutes on CPU; the numbers mean nothing):
+Learning rates 1e-4, 3e-4 and 1e-3 were compared on validation with seed 0; the choice is in `configs/default.yaml`.
 
-```bash
-python -m tools.make_smoke_data && CONFIG=configs/smoke.yaml bash run_all.sh
-```
+Every run, including failed ones, is in `experiments/log.csv`. Each test-set pass is in `experiments/test_access.csv`. Each `runs/<id>/` contains `run.json` (exact command and config), `env.json` (library versions, GPU, git commit), `history.csv`, val/test logits, and `test_predictions.csv`. Rows with `notebook` in `run_id` are checks of the notebook code and are not used in the results.
 
-Every run, including failed ones, is appended to `experiments/log.csv`. Each test-set pass is logged in `experiments/test_access.csv`. Each `runs/<id>/` contains `run.json` (exact command + config), `env.json` (library versions, GPU, git commit), `history.csv`, val/test logits, and `test_predictions.csv`.
-
-Hardware used: NVIDIA GeForce RTX 4050 Laptop GPU (6 GB), CUDA 12.8, driver 573.05, Windows 11. On Windows run `run_all.ps1` instead of `run_all.sh`. Library versions: `requirements.txt` + `runs/*/env.json`.
+Hardware used: NVIDIA GeForce RTX 4050 Laptop GPU (6 GB), CUDA 12.8, driver 573.05, Windows 11. Library versions: `requirements.txt` + `runs/*/env.json`.
 
 ## Demo
 
 Trained weights: **TODO link** (download `best.pt` into `runs/finetune_resnet18_s0/`).
 
-```bash
-python demo.py my_photo.jpg
-```
-
-Colab, one cell:
-
-```python
-!git clone https://github.com/USER/tenge-shift && cd tenge-shift && pip -q install imagehash && mkdir -p runs/finetune_resnet18_s0 && wget -q -O runs/finetune_resnet18_s0/best.pt WEIGHTS_URL && python demo.py PATH_TO_PHOTO.jpg
-```
+In the notebook, section 11: `recognise("my_photo.jpg")` shows the answer and its confidence, or says that the model is not sure.
 
 ## Results
 
@@ -157,9 +138,7 @@ Full tables: `results/summary.md`, `results/bootstrap.csv`, `results/calibration
 
 Figures: `results/figures/` (reliability, coverage, confusion).
 
-Report: `docs/report.pdf`, made from `docs/report.html` with `python -m src.report_figure` and `tools/make_report.ps1`. Slides: `docs/slides.pdf`.
-
-Walk-through of the whole project (in Russian): `notebooks/tenge_shift.ipynb`. It recomputes the main tables from the saved outputs of the models; it does not retrain them or run the test again.
+Report: `docs/report.pdf` (source: `docs/report.html`). Slides: `docs/slides.pdf`.
 
 Test access: one pass, `experiments/test_access.csv`. The run logs say `no-git` because git was not on PATH in that shell; the code and config of all final runs are commit `7b6ca28`, pushed before they started.
 
@@ -189,14 +168,13 @@ Commit hashes: commit messages were edited on 2026-12-20 (content and dates unch
 ## Repository layout
 
 ```
-configs/      default.yaml (real), smoke.yaml (fake-data check)
-tools/        fetch_web, add_manual_source, ingest_phone_photos, prepare_data, make_smoke_data
-src/          common, train, predict_test, calibrate, selective, analyze, failures
-data/         web/<class>/, web_sources.csv, test_phone/<class>/, test_meta.csv, splits.csv
-experiments/  log.csv, test_access.csv
-runs/<id>/    per-run outputs (weights not committed)
-results/      tables, summary.md, figures/
-demo.py, run_all.sh
+tenge_shift.ipynb   all the code with explanations
+configs/            default.yaml (main experiment), aug2.yaml (second experiment)
+data/               web_sources.csv, splits.csv, duplicates.csv, test_phone/<class>/, test_meta.csv
+experiments/        log.csv, test_access.csv
+runs/<id>/          outputs of every run (weights not committed); runs_aug2/ for the second experiment
+results/            tables, summary.md, figures/; results_aug2/ for the second experiment
+docs/               report, slides
 ```
 
 ## AI-use statement
