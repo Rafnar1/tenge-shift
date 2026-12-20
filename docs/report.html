@@ -59,7 +59,7 @@ img{width:100%;display:block;margin:3pt 0 1pt}
 <p><b>H3 is partly supported.</b> Phone ECE is far above validation ECE in all six runs, but scaling did not reliably lower ECE even on validation. <b>H4 is supported</b> in all six runs. Finetune is so accurate on validation that τ rejects nothing there, so validation gives no information about when to abstain. Reliability diagrams for every run are in <code>results/figures/</code>.</p>
 
 <h2>7. Error analysis (finetune)</h2>
-<p><b>The largest confusion is 10000 read as 5000:</b> 55% of all answers on 10000 notes. All my 10000 notes have the new design, and training has only five pictures of it, so the likely cause is missing data. The model also answers "1000" too often: for 28% of 5000 notes and 21% of 2000 notes.</p>
+<p><b>The largest confusion is 10000 read as 5000:</b> 55% of all answers on 10000 notes. All my 10000 notes have the new design, and training has only five pictures of it. The new 5000, which looks similar, is in training, so the likely cause is missing data; I did not test this separately. The model also answers "1000" too often: for 28% of 5000 notes and 21% of 2000 notes.</p>
 <p>Accuracy is 0.58 on flat and 0.45 on tilted notes, 0.57 on fully visible and 0.46 on partly covered ones, and 0.38 in hand (26 photos). It is 0.67 on backs and 0.40 on fronts, but 55 of the 94 fronts are 10000 notes, so the effect of the side cannot be separated from the denomination. These groups were not randomised and the numbers are descriptive.</p>
 <p class="todo">[TO FILL after the <code>cause</code> column is done: 91 errors of seed 0 by cause: light __, angle __, background __, look-alike __, label error __, other __.]</p>
 
