@@ -29,7 +29,7 @@ image_size: 224
 train:
   epochs: 40
   batch_size: 32
-  num_workers: 2
+  num_workers: 4
   patience: 8          # early stopping on val macro-F1
   balanced_sampler: true  # web data per class is uneven; sample classes equally during training
   amp: true            # bf16 autocast on CUDA (ignored on CPU)
@@ -40,12 +40,12 @@ models:
   scratch:
     arch: resnet18
     pretrained: false
-    lr: 1.0e-3
+    lr: 3.0e-4   # best of 1e-4, 3e-4, 1e-3 on val, seed 0
     weight_decay: 1.0e-4
   finetune:
     arch: resnet18
     pretrained: true
-    lr: 3.0e-4
+    lr: 3.0e-4   # best of 1e-4, 3e-4, 1e-3 on val, seed 0
     weight_decay: 1.0e-4
 
 seeds: [0, 1, 2]

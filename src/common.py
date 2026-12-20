@@ -43,7 +43,13 @@ def load_config(path: str, overrides: list[str] | None = None) -> dict:
         *parents, leaf = key.split(".")
         for k in parents:
             node = node[k]
-        node[leaf] = yaml.safe_load(value)  # "1e-4" -> float, "false" -> bool
+        value = yaml.safe_load(value)  # "false" -> bool, "[0, 1]" -> list
+        if isinstance(value, str):
+            try:
+                value = float(value)  # YAML reads "1e-4" (no dot) as text, not as a number
+            except ValueError:
+                pass
+        node[leaf] = value
     cfg["classes"] = [str(c) for c in cfg["classes"]]
     return cfg
 
