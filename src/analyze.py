@@ -125,10 +125,15 @@ def main():
         **{f"drop_{m}": mean_f1(yv, preds["val"][m], all_va, k) - mean_f1(yp, preds["phone"][m], all_ph, k)
            for m in ["scratch", "finetune"]},
     }
+    # H2: does scratch lose more than finetune? (same bootstrap draws as above, no new sampling)
+    point["drop_gap"] = point["drop_scratch"] - point["drop_finetune"]
+    for b in (boot, boot_sc):
+        b["drop_gap"] = [s - f for s, f in zip(b["drop_scratch"], b["drop_finetune"])]
     bt_rows = []
     labels = {"diff_phone": "phone macro-F1: finetune - scratch (paired, mean over seeds)",
               "drop_scratch": "domain drop scratch: val - phone macro-F1",
-              "drop_finetune": "domain drop finetune: val - phone macro-F1"}
+              "drop_finetune": "domain drop finetune: val - phone macro-F1",
+              "drop_gap": "domain drop: scratch - finetune (H2)"}
     for key, vals in boot.items():
         lo, hi = pct_ci(vals)
         bt_rows.append({"quantity": labels[key], "estimate": point[key], "ci_low": lo, "ci_high": hi,

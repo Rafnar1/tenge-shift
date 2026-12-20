@@ -1,0 +1,6 @@
+{
+  "tau": 0.6582378149032593,
+  "target_accuracy": 0.95,
+  "chosen_on": "val",
+  "temperature": 1.069745194069489
+}

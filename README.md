@@ -123,7 +123,7 @@ python -m tools.make_smoke_data && CONFIG=configs/smoke.yaml bash run_all.sh
 
 Every run, including failed ones, is appended to `experiments/log.csv`. Each test-set pass is logged in `experiments/test_access.csv`. Each `runs/<id>/` contains `run.json` (exact command + config), `env.json` (library versions, GPU, git commit), `history.csv`, val/test logits, and `test_predictions.csv`.
 
-Hardware used: **TODO** (GPU, CUDA, driver). Library versions: `requirements.txt` + `runs/*/env.json`.
+Hardware used: NVIDIA GeForce RTX 4050 Laptop GPU (6 GB), CUDA 12.8, driver 573.05, Windows 11. On Windows run `run_all.ps1` instead of `run_all.sh`. Library versions: `requirements.txt` + `runs/*/env.json`.
 
 ## Demo
 
@@ -141,11 +141,27 @@ Colab, one cell:
 
 ## Results
 
-**TODO** after the final run: paste `results/summary.md`, then link the figures in `results/figures/` (reliability, coverage, confusion, failure gallery).
+Full tables: `results/summary.md`, `results/bootstrap.csv`, `results/calibration.csv`, `results/selective.csv`, `results/per_condition.csv`. Mean ± std over 3 seeds.
+
+| model | val macro-F1 (n = 126) | phone macro-F1 (n = 245) | phone accuracy |
+|---|---|---|---|
+| finetune | 0.995 ± 0.004 | **0.446 ± 0.067** | 0.551 ± 0.080 |
+| scratch | 0.813 ± 0.080 | **0.188 ± 0.058** | 0.301 ± 0.123 |
+
+| hypothesis | result |
+|---|---|
+| H1 finetune > scratch on phone photos | **Supported.** Difference 0.258, 95% CI [0.202, 0.307]; bootstrap over scenes [0.174, 0.311]. |
+| H2 both drop, scratch drops more | **Partly.** Both drop: finetune 0.549 [0.499, 0.606], scratch 0.625 [0.565, 0.679]. The gap 0.075 has a CI that includes 0: [-0.002, 0.141], over scenes [-0.023, 0.145]. This interval was added after the test pass, from the saved predictions. |
+| H3 temperature lowers ECE on val, phone ECE stays higher | **Partly.** Phone ECE is far above val ECE in all 6 runs. But scaling did not lower val ECE reliably: finetune 0.018 → 0.011, scratch 0.077 → 0.080 (means over seeds). |
+| H4 threshold chosen for 95% on val gives < 95% on phone | **Supported.** Accuracy on answered phone photos is 0.17-0.75 in the 6 runs. |
+
+Figures: `results/figures/` (reliability, coverage, confusion).
+
+Test access: one pass, `experiments/test_access.csv`. The run logs say `no-git` because git was not on PATH in that shell; the code and config of all final runs are commit `6bd1fb8`, pushed before they started.
 
 ## Negative result
 
-**TODO.**
+Temperature scaling can do harm. Finetune seed 1 had 100% validation accuracy, so the NLL has no finite optimum and the fit returned T = 0.04. Validation ECE became 0.000, but on phone photos mean confidence rose from 0.82 to 0.99 at 0.555 accuracy, and ECE went from 0.283 to 0.440. An easy validation set cannot calibrate a model for shifted photos. I keep this run as it is.
 
 ## Repository layout
 

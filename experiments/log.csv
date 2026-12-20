@@ -11,3 +11,9 @@ finetune_resnet18_s0_lr3e-4,2026-12-19T13:33:04Z,no-git,finetune,resnet18,True,0
 scratch_resnet18_s0_lr3e-4,2026-12-20T10:06:19Z,no-git,scratch,resnet18,False,0,lr3e-4,0.0003,0.0001,40,models.scratch.lr=3e-4 train.num_workers=4,,ok,,114.9,37,0.8943125341389565,0.8968253968253969,523,126,11179590
 finetune_resnet18_s0_lr1e-3,2026-12-20T10:09:39Z,no-git,finetune,resnet18,True,0,lr1e-3,0.001,0.0001,40,models.finetune.lr=1e-3,started again after the session was interrupted,ok,,53.1,3,0.8717527577939478,0.873015873015873,523,126,11179590
 scratch_resnet18_s0_lr1e-3,2026-12-20T10:10:40Z,no-git,scratch,resnet18,False,0,lr1e-3,0.001,0.0001,40,models.scratch.lr=1e-3,started again after the session was interrupted,ok,,130.1,31,0.8287434787434788,0.8412698412698413,523,126,11179590
+scratch_resnet18_s0,2026-12-20T10:13:12Z,no-git,scratch,resnet18,False,0,,0.0003,0.0001,40,,,ok,,104.5,37,0.8943125341389565,0.8968253968253969,523,126,11179590
+finetune_resnet18_s0,2026-12-20T10:15:02Z,no-git,finetune,resnet18,True,0,,0.0003,0.0001,40,,,ok,,80.0,20,0.9929942552893373,0.9920634920634921,523,126,11179590
+scratch_resnet18_s1,2026-12-20T10:16:28Z,no-git,scratch,resnet18,False,1,,0.0003,0.0001,40,,,ok,,46.5,5,0.7351444329458873,0.7777777777777778,523,126,11179590
+finetune_resnet18_s1,2026-12-20T10:17:29Z,no-git,finetune,resnet18,True,1,,0.0003,0.0001,40,,,ok,,60.1,12,1.0,1.0,523,126,11179590
+scratch_resnet18_s2,2026-12-20T10:18:34Z,no-git,scratch,resnet18,False,2,,0.0003,0.0001,40,,,ok,,81.6,16,0.8090559324357929,0.8174603174603174,523,126,11179590
+finetune_resnet18_s2,2026-12-20T10:20:01Z,no-git,finetune,resnet18,True,2,,0.0003,0.0001,40,,,ok,,63.2,14,0.9931101005925314,0.9920634920634921,523,126,11179590

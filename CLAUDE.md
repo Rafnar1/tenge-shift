@@ -40,3 +40,7 @@ changes clearly and keep code simple. Communicate with the user in Russian.
 3. LR tuning on val (README), set lrs in configs/default.yaml, commit.
 4. `bash run_all.sh` on the local RTX 5090 workstation; fill error causes; render gallery.
 5. README results, report (docs/report_outline.md), <= 5 slides, weights link, AI-use statement.
+
+## Update 2026-12-20
+- Final training and the single test pass are DONE (see README Results). Never rerun predict_test or change the test set.
+- Left: student fills `cause` in results/errors_finetune_resnet18_s0.csv, then failures render; weights link; report; slides; AI-use statement.
