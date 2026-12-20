@@ -157,6 +157,8 @@ Full tables: `results/summary.md`, `results/bootstrap.csv`, `results/calibration
 
 Figures: `results/figures/` (reliability, coverage, confusion).
 
+Report: `docs/report.pdf`, made from `docs/report.html` with `python -m src.report_figure` and `tools/make_report.ps1`.
+
 Test access: one pass, `experiments/test_access.csv`. The run logs say `no-git` because git was not on PATH in that shell; the code and config of all final runs are commit `7b6ca28`, pushed before they started.
 
 ## Negative result

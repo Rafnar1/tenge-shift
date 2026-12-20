@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Tenge banknotes: can the model be trusted outside the lab?</title>
+<style>
+@page{size:A4;margin:12mm 14mm}
+body{font:9.1pt/1.31 Calibri,Arial,sans-serif;color:#191919;margin:0}
+h1{font-size:15.5pt;margin:0 0 1pt}
+.by{color:#555;margin:0 0 5pt}
+h2{font-size:10.8pt;margin:7pt 0 2pt;break-after:avoid}
+p{margin:0 0 3.5pt}
+table{border-collapse:collapse;width:100%;margin:3pt 0 5pt;font-size:8.4pt;break-inside:avoid}
+th,td{text-align:left;padding:1.6pt 5pt;border-bottom:.5pt solid #ccc;vertical-align:top}
+th{border-bottom:1pt solid #444}
+img{width:100%;display:block;margin:3pt 0 1pt}
+.cap{font-size:8.2pt;color:#444;margin-bottom:4pt}
+.flow{display:flex;align-items:stretch;gap:3pt;margin:4pt 0 5pt;font-size:8.1pt;line-height:1.2}
+.flow div{flex:1;border:.7pt solid #777;border-radius:3pt;padding:3pt 4pt}
+.flow i{align-self:center;font-style:normal}
+.todo{background:#ffef9e}
+</style></head><body>
+<h1>Tenge banknotes: can the model be trusted outside the lab?</h1>
+<p class="by">Amir Garifulla · DSSC5113 final project, Option A · December 2026 · github.com/Rafnar1/tenge-shift</p>
+
+<p><b>Answer.</b> Not this one. A fine-tuned ResNet18 reaches 0.995 macro-F1 on held-out photos from its training sources and 0.446 on my own phone photos. Its confidence does not warn about this: a threshold chosen for 95% accuracy on validation gives 53–75% on the phone photos it answers.</p>
+
+<h2>1. Question and hypotheses</h2>
+<p>How much macro-F1 does a tenge banknote classifier lose when it is trained on other people's images and tested on my phone photos, and can calibrated confidence tell it when to abstain? The hypotheses were committed before any training (<code>12e7b3f</code>): <b>H1</b> fine-tuning beats training from scratch on phone photos; <b>H2</b> both models drop, and scratch drops more; <b>H3</b> temperature scaling lowers the calibration error (ECE) on validation, but ECE on phone photos stays clearly higher; <b>H4</b> a threshold chosen for 95% accuracy on validation gives less than 95% on phone photos.</p>
+
+<h2>2. Data</h2>
+<p><b>Classes:</b> 500, 1000, 2000, 5000, 10000 and 20000 tenge. <b>Train and validation:</b> 649 images after removing 28 duplicates: 639 from the Kazakh Banknote Image Dataset [1] (CC BY 4.0) and 10 official pictures of the new 2000 and 10000 notes, which the dataset does not have. The official pictures are only in train. Near-duplicates and photos from one shooting series stay on the same side of the split: 523 train, 126 validation.</p>
+<p><b>Test:</b> 245 of my own phone photos, labelled by hand and pushed before training (<code>0df77b0</code>): 500 (10), 1000 (17), 2000 (61), 5000 (75), 10000 (64), 20000 (18). Nearly all are in room light (241); 52 are tilted, 41 partly covered, 198 on a textured floor. No test photo is nearly identical to a training image (perceptual hash). The photos come from only 61 scenes, so I also report intervals that resample scenes.</p>
+
+<h2>3. Method</h2>
+<div class="flow"><div><b>Data</b><br>remove duplicates, group, split, leak check</div><i>→</i><div><b>Train</b><br>scratch and finetune, 3 seeds each</div><i>→</i><div><b>Validation only</b><br>learning rate, best epoch, temperature T, threshold τ</div><i>→</i><div><b>Phone test</b><br>one pass, all 6 models</div><i>→</i><div><b>Analysis</b><br>bootstrap, ECE, coverage, errors</div></div>
+<p>Both arms are ResNet18 (11.2M parameters) with a new 6-class linear layer; the only difference is the ImageNet starting weights. Images are padded to a square of 224 px, not cropped, because a crop can cut off the digits. Training uses cross-entropy without label smoothing, AdamW with a cosine schedule, at most 40 epochs, early stopping on validation macro-F1, and sampling balanced by class and by old or new design. Augmentation: random crop, perspective, rotation up to 15°, colour jitter; no flips, because a mirrored note does not exist.</p>
+<p>T is fitted on validation by minimising the log loss. The model abstains when its highest probability after scaling is below τ, the lowest threshold that gives at least 95% accuracy on validation. Confidence intervals are 95% bootstrap intervals with 10,000 resamples; the model comparison is paired on the same photos.</p>
+
+<h2>4. Experiments</h2>
+<table><tr><th>Stage (number of runs)</th><th>Model</th><th>Validation macro-F1</th><th>Decision</th></tr>
+<tr><td rowspan="2">Learning rate 1e-4 / 3e-4 / 1e-3, seed 0 (6)</td><td>finetune</td><td>0.986 / <b>0.993</b> / 0.872</td><td rowspan="2">3e-4 for both arms</td></tr>
+<tr><td>scratch</td><td>0.8940 / <b>0.8943</b> / 0.829</td></tr>
+<tr><td rowspan="2">Main experiment, seeds 0 / 1 / 2 (6)</td><td>finetune</td><td>0.993 / 1.000 / 0.993</td><td rowspan="2">one test pass</td></tr>
+<tr><td>scratch</td><td>0.894 / 0.735 / 0.809</td></tr>
+<tr><td rowspan="2">Second augmentation, seeds 0 / 1 / 2 (6)</td><td>finetune</td><td>0.979 / 0.978 / 0.984</td><td rowspan="2">exploratory, section 8</td></tr>
+<tr><td>scratch</td><td>0.748 / 0.712 / 0.680</td></tr>
+<tr><td>Failed (6)</td><td>both</td><td>none</td><td>learning rate was read as text; fixed and rerun</td></tr></table>
+
+<h2>5. Main result</h2>
+<table><tr><th>Model (mean ± std, 3 seeds)</th><th>Validation macro-F1</th><th>Phone macro-F1</th><th>Phone accuracy</th><th>Drop in macro-F1 [95% CI]</th></tr>
+<tr><td>finetune</td><td>0.995 ± 0.004</td><td><b>0.446 ± 0.067</b></td><td>0.551 ± 0.080</td><td>0.549 [0.499, 0.606]</td></tr>
+<tr><td>scratch</td><td>0.813 ± 0.080</td><td><b>0.188 ± 0.058</b></td><td>0.301 ± 0.123</td><td>0.625 [0.565, 0.679]</td></tr></table>
+<p><b>H1 is supported.</b> Finetune is better by 0.258 [0.202, 0.307]; resampling scenes gives [0.174, 0.311]. <b>H2 is partly supported.</b> Both models drop, but the difference between the drops, 0.075 [−0.002, 0.141], includes zero. I added this last interval after the test pass, from the saved predictions.</p>
+<img src="../results/figures/report_figure.png" alt="Three panels: macro-F1 on validation and phone, coverage and accuracy on phone, confusion matrix">
+<p class="cap"><b>Figure 1.</b> Main experiment. (a) Thin lines are seeds, thick lines are means. (b) Finetune; dots show the threshold τ chosen on validation. (c) Rows add up to 100%, up to rounding; three finetune seeds together.</p>
+
+<h2>6. Calibration and abstention</h2>
+<table><tr><th>Mean over 3 seeds</th><th>ECE validation, before → after T</th><th>ECE phone, before → after T</th><th>Phone photos answered</th><th>Accuracy on answered, per seed</th></tr>
+<tr><td>finetune</td><td>0.018 → 0.011</td><td>0.247 → 0.308</td><td>68% / 89% / 85%</td><td>0.75 / 0.55 / 0.53</td></tr>
+<tr><td>scratch</td><td>0.077 → 0.080</td><td>0.480 → 0.472</td><td>59% / 64% / 36%</td><td>0.42 / 0.46 / 0.17</td></tr></table>
+<p><b>H3 is partly supported.</b> Phone ECE is far above validation ECE in all six runs, but scaling did not reliably lower ECE even on validation. <b>H4 is supported</b> in all six runs. Finetune is so accurate on validation that τ rejects nothing there, so validation gives no information about when to abstain. Reliability diagrams for every run are in <code>results/figures/</code>.</p>
+
+<h2>7. Error analysis (finetune)</h2>
+<p><b>The largest confusion is 10000 read as 5000:</b> 55% of all answers on 10000 notes. All my 10000 notes have the new design, and training has only five pictures of it, so the likely cause is missing data. The model also answers "1000" too often: for 28% of 5000 notes and 21% of 2000 notes.</p>
+<p>Accuracy is 0.58 on flat and 0.45 on tilted notes, 0.57 on fully visible and 0.46 on partly covered ones, and 0.38 in hand (26 photos). It is 0.67 on backs and 0.40 on fronts, but 55 of the 94 fronts are 10000 notes, so the effect of the side cannot be separated from the denomination. These groups were not randomised and the numbers are descriptive.</p>
+<p class="todo">[TO FILL after the <code>cause</code> column is done: 91 errors of seed 0 by cause: light __, angle __, background __, look-alike __, label error __, other __.]</p>
+
+<h2>8. Negative result and second experiment</h2>
+<p><b>Temperature scaling can do harm.</b> Finetune seed 1 made no mistakes on validation, so the log loss keeps falling as T goes to 0, and the fit returned T = 0.04. Validation ECE became 0.000, but phone ECE rose from 0.283 to 0.440: the model is 99% confident on average and 56% accurate. An easy validation set cannot calibrate a model for different photos.</p>
+<p><b>Stronger augmentation (exploratory).</b> After seeing the test results I added zoom-out, rotation by any angle and blur, retrained all six models and used the test set a second time. This is therefore not a clean test result, and section 5 stays the main one. Finetune rose from 0.446 to 0.564 on phone photos (+0.118 [0.073, 0.164]; scenes [0.061, 0.166]). For scratch the change is unclear: +0.042, scenes [−0.016, 0.091]. Validation macro-F1 fell for both models, so validation would not have chosen this augmentation. Accuracy on 10000 notes fell from 23% to 16%.</p>
+
+<h2>9. Limitations</h2>
+<p>The test set is one person's notes, almost all in room light, and 500, 1000 and 20000 have only 10–18 photos each. I knew which notes were in the test set when I added the official pictures. Three seeds give only a rough idea of the variation between runs. The next step would be more training photos of the new 10000 and 2000 notes and a new test set.</p>
+
+<h2>10. AI-use statement</h2>
+<p>I used Claude (Claude Code) throughout the project. It wrote most of the code, searched for the training dataset, ran the experiments, filled in the photo conditions in <code>test_meta.csv</code> from the images, and drafted the README and this report. I took the photos, chose the classes, approved the hypotheses before training, confirmed the test labels, and decided to run the second experiment. <span class="todo">[TO CHECK by Amir: correct this paragraph if needed and add how you checked the code and the numbers.]</span></p>
+
+<p class="cap" style="margin-top:5pt">[1] Yerzhan M., Sadyk U. Kazakh Banknote Image Dataset, version 1. Mendeley Data, 2025. data.mendeley.com/datasets/gyw87k93yb/1. Official pictures: National Bank of Kazakhstan; every page is listed in <code>data/web_sources.csv</code>.</p>
+</body></html>
