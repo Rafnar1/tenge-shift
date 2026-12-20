@@ -1,0 +1,88 @@
+{
+  "run_id": "finetune_resnet18_s0",
+  "model": "finetune",
+  "seed": 0,
+  "tag": "",
+  "arch": "resnet18",
+  "classes": [
+    "500",
+    "1000",
+    "2000",
+    "5000",
+    "10000",
+    "20000"
+  ],
+  "image_size": 224,
+  "config": {
+    "classes": [
+      "500",
+      "1000",
+      "2000",
+      "5000",
+      "10000",
+      "20000"
+    ],
+    "paths": {
+      "raw_dir": "data/raw",
+      "web_dir": "data/web",
+      "web_sources": "data/web_sources.csv",
+      "test_dir": "data/test_phone",
+      "test_meta": "data/test_meta.csv",
+      "splits": "data/splits.csv",
+      "runs": "runs_aug2",
+      "results": "results_aug2",
+      "log": "experiments/log.csv",
+      "test_access_log": "experiments/test_access.csv"
+    },
+    "split": {
+      "val_fraction": 0.2,
+      "seed": 0
+    },
+    "dedup": {
+      "exact_hamming": 4,
+      "near_hamming": 10
+    },
+    "image_size": 224,
+    "train": {
+      "augment": "v2",
+      "epochs": 40,
+      "batch_size": 32,
+      "num_workers": 4,
+      "patience": 8,
+      "balanced_sampler": true,
+      "amp": true,
+      "label_smoothing": 0.0
+    },
+    "models": {
+      "scratch": {
+        "arch": "resnet18",
+        "pretrained": false,
+        "lr": 0.0003,
+        "weight_decay": 0.0001
+      },
+      "finetune": {
+        "arch": "resnet18",
+        "pretrained": true,
+        "lr": 0.0003,
+        "weight_decay": 0.0001
+      }
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "calibration": {
+      "n_bins": 15
+    },
+    "selective": {
+      "target_accuracy": 0.95
+    },
+    "bootstrap": {
+      "n_iter": 10000,
+      "seed": 12345
+    }
+  },
+  "overrides": [],
+  "command": "python -m src.train --model finetune --seed 0"
+}

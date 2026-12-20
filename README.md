@@ -167,7 +167,18 @@ Temperature scaling can do harm. Finetune seed 1 had 100% validation accuracy, s
 
 **Designed after the main test results were known, so this is not a clean test result.** The main result above stays the main result. The first augmentation never made notes smaller, rotated by at most 15° and had no blur, while my photos have small, turned and blurred notes. `configs/aug2.yaml` adds zoom-out (scale 0.35-1, p = 0.5), rotation by any angle and Gaussian blur (p = 0.3); data, models, lr and seeds are the same (`docs/augmentation_v2.png`). One setting was tried. It uses a second pass over the phone photos, logged in `experiments/test_access.csv`.
 
-Results: pending.
+| model | val macro-F1, first → second | phone macro-F1, first → second | phone accuracy, first → second | phone macro-F1 change, 95% CI (photos) | 95% CI (scenes) |
+|---|---|---|---|---|---|
+| finetune | 0.995 → 0.980 | 0.446 → **0.564 ± 0.101** | 0.551 → 0.664 | +0.118 [0.073, 0.164] | [0.061, 0.166] |
+| scratch | 0.813 → 0.713 | 0.188 → **0.230 ± 0.072** | 0.301 → 0.283 | +0.042 [0.002, 0.082] | [-0.016, 0.091] |
+
+- Finetune improved on phone photos. For scratch the change is not clear: the scene interval includes 0 and accuracy went down.
+- Validation went down for both while phone macro-F1 went up, so this validation set would not have chosen the second augmentation.
+- Finetune still beats scratch: 0.334 [0.281, 0.381]. The H2 gap still includes 0: 0.067 [-0.015, 0.134].
+- The drop from validation to phone is still large for finetune: 0.416 [0.368, 0.474].
+- Two patterns did not repeat in every run. Scratch seed 1 has lower ECE on phone (0.051) than on validation (0.081). Scratch seed 2 is 100% right on answered phone photos, but it answers only 2 of 245.
+
+Tables: `results_aug2/` (change: `results_aug2/aug_comparison.csv`).
 
 Commit hashes: commit messages were edited on 2026-12-20 (content and dates unchanged), so runs logged as `b5ed2ae` are commit `18922c0`.
 
