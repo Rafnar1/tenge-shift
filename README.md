@@ -1,6 +1,6 @@
 # Tenge banknotes: can the model be trusted outside the lab?
 
-DSSC5113 final project, Option A. Individual work.
+Final project, Option A
 
 **Start here: [`tenge_shift.ipynb`](tenge_shift.ipynb).** One notebook with all the code, the class distribution, the plots and explanations (text in Russian). *Run All* is safe: it recomputes the results from the saved model outputs, and does not train or touch the test set.
 
@@ -24,9 +24,9 @@ Series (older / newer design) and side (front / back) are recorded as metadata, 
 
 | Split | Source | Role |
 |---|---|---|
-| train | openly licensed web images (`data/web/`, sources in `data/web_sources.csv`) | fitting |
+| train | web images: an open dataset and 10 official pictures without an open licence (`data/web/`, sources in `data/web_sources.csv`) | fitting |
 | val | held-out web images, group-aware split | all choices: epochs, lr, temperature, abstain threshold |
-| test | **my own phone photos** (`data/test_phone/`, `data/test_meta.csv`) | used once, at the end |
+| test | **my own phone photos** (`data/test_phone/`, `data/test_meta.csv`) | one pass at the end for the main result; a second pass for the exploratory experiment |
 
 ## Labeling rules
 
@@ -43,7 +43,7 @@ General rule: the label is the denomination a careful person can read or recogni
 | Watermarked stock photos | Include if the note itself is fully readable. |
 | Strong blur in a phone photo | Include in test if a human can still read the denomination. It is a realistic condition, and the abstain mechanism should catch it. |
 
-`docs/labeling_examples/` holds one included and one excluded example per row. **TODO: add your own examples.**
+Example images for these rules, included and excluded, are in [`docs/labeling_examples/`](docs/labeling_examples/README.md).
 
 ## Test-set protocol (phone photos)
 
@@ -69,7 +69,7 @@ Each file is checked against the published SHA-256. Most images show several not
 
 **New 2000 and 10000 notes.** The dataset has only the old design of these two notes, but most 2000 and 10000 notes in my test set are the new "Saka Style" design. I added 11 official pictures of the new notes (10 after deduplication) (National Bank of Kazakhstan, via its site and news sites; pages in `data/web_sources.csv`). This was decided before any training, knowing which notes are in the test set. The pictures are always in train, never in val. They have no open licence, so the files are not in the repository.
 
-In the notebook: `download_mendeley` and `collect_web` (switch `DOWNLOAD_DATA`).
+The photos were downloaded once, before training, with `tools/fetch_mendeley.py` and `tools/select_mendeley.py` (commit `d354d5a`). The notebook does not download anything: it reads them from `data/web/`. This folder is not in the repository, so retraining (`RUN_TRAINING`) and `CHECK_SPLIT` need a local copy of it; the reported numbers can be checked without it.
 
 A script for Wikimedia Commons and Openverse was the first plan. It gave no images: the robots.txt of both sites disallows the API paths it needs, and the script respects that.
 
@@ -101,9 +101,8 @@ The notebook recomputes macro-F1, the bootstrap intervals, ECE, thresholds and t
 
 | switch | what it does |
 |---|---|
-| `DOWNLOAD_DATA` | downloads the Mendeley dataset and builds `data/web/` (the official pictures of the new notes have no open licence and must be added by hand) |
 | `CHECK_SPLIT` | builds the train/val split again and compares it with `data/splits.csv` |
-| `RUN_TRAINING` | trains the 6 models into `runs_notebook/`; the reported runs are not overwritten |
+| `RUN_TRAINING` | trains the 6 models into `runs_notebook/`; the reported runs are not overwritten, and the tables below still show the reported runs |
 | `RUN_TEST` | runs the new models on the phone photos once and logs the pass |
 
 Training in the notebook gives close, not identical, numbers, because the random order of the augmentations is different. For the exact original code use `git checkout d354d5a` and `run_all.ps1` (Windows) or `run_all.sh`.
@@ -116,7 +115,7 @@ Hardware used: NVIDIA GeForce RTX 4050 Laptop GPU (6 GB), CUDA 12.8, driver 573.
 
 ## Demo
 
-Trained weights: **TODO link** (download `best.pt` into `runs/finetune_resnet18_s0/`).
+Trained weights (finetune, seed 0, 45 MB): [`best.pt`](https://github.com/Rafnar1/tenge-shift/raw/weights/best.pt), from the `weights` branch. Put the file into `runs/finetune_resnet18_s0/`.
 
 In the notebook, section 11: `recognise("my_photo.jpg")` shows the answer and its confidence, or says that the model is not sure.
 
@@ -140,7 +139,7 @@ Figures: `results/figures/` (reliability, coverage, confusion).
 
 Report: `docs/report.pdf` (source: `docs/report.html`). Slides: `docs/slides.pdf`.
 
-Test access: one pass, `experiments/test_access.csv`. The run logs say `no-git` because git was not on PATH in that shell; the code and config of all final runs are commit `7b6ca28`, pushed before they started.
+Test access: one pass for these results; the second row in `experiments/test_access.csv` is the second experiment below. The run logs say `no-git` because git was not on PATH in that shell; the code and config of all final runs are commit `7b6ca28`, pushed before they started.
 
 ## Negative result
 
@@ -177,6 +176,3 @@ results/            tables, summary.md, figures/; results_aug2/ for the second e
 docs/               report, slides
 ```
 
-## AI-use statement
-
-**TODO:** write honestly which parts were generated or assisted by AI tools, and how you checked them.

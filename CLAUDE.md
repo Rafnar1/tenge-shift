@@ -2,11 +2,11 @@
 
 DSSC5113 final exam (40 points, individual, defended alone in front of the instructor). Option A:
 "Can you trust your model outside the lab?" Tenge banknote classifier trained on web images,
-tested on the student's own phone photos. Full assignment rules: see README.md and the course PDF.
+tested on the student's own phone photos. Full project rules: see README.md and the course PDF.
 The student must be able to explain every line, number and plot at the defense, so explain
 changes clearly and keep code simple. Communicate with the user in Russian.
 
-## Hard rules from the assignment (never break)
+## Hard rules from the project (never break)
 - Test set = own phone photos only, labeled by hand, committed and pushed BEFORE any training,
   never changed afterwards (commit history is checked). No synthetic or web images in test.
 - All model/threshold/hyperparameter choices on validation data. Test evaluated once at the end
@@ -30,7 +30,7 @@ changes clearly and keep code simple. Communicate with the user in Russian.
   test_meta.csv was filled by Claude and must be verified by the student.
 - Commit author name: Amir Garifulla. Training data candidate: tools/fetch_mendeley.py (instructor approved, per the student).
 - Windows laptop, RTX 4050; run Python as `py` (3.14, torch cu128), set PYTHONUTF8=1.
-- Shooting is finished (student decision); docs/shooting_plan.md is obsolete. Original photos: data/phone_raw/ (git-ignored zip).
+- Shooting is finished (student decision). Original photos: data/phone_raw/ (git-ignored zip).
 - No web training data yet: run tools.fetch_web locally, hand-sort into data/web/<class>/.
 - Hypotheses H1-H4 approved by the student 2026-12-19.
 
@@ -39,7 +39,7 @@ changes clearly and keep code simple. Communicate with the user in Russian.
 2. Fetch + sort web images -> `python -m tools.prepare_data` (check results/data_report.md).
 3. LR tuning on val (README), set lrs in configs/default.yaml, commit.
 4. `bash run_all.sh` on the local RTX 5090 workstation; fill error causes; render gallery.
-5. README results, report (docs/report_outline.md), <= 5 slides, weights link, AI-use statement.
+5. README results, report (docs/report.html), <= 5 slides, weights link, AI-use statement.
 
 ## Update 2026-12-20
 - Final training and the single test pass are DONE (see README Results). Never rerun predict_test or change the test set.

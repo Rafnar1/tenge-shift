@@ -15,7 +15,6 @@ img{width:100%;display:block;margin:3pt 0 1pt}
 .flow{display:flex;align-items:stretch;gap:3pt;margin:4pt 0 5pt;font-size:8.1pt;line-height:1.2}
 .flow div{flex:1;border:.7pt solid #777;border-radius:3pt;padding:3pt 4pt}
 .flow i{align-self:center;font-style:normal}
-.todo{background:#ffef9e}
 </style></head><body>
 <h1>Tenge banknotes: can the model be trusted outside the lab?</h1>
 <p class="by">Amir Garifulla · DSSC5113 final project, Option A · December 2026 · github.com/Rafnar1/tenge-shift</p>
@@ -59,9 +58,9 @@ img{width:100%;display:block;margin:3pt 0 1pt}
 <p><b>H3 is partly supported.</b> Phone ECE is far above validation ECE in all six runs, but scaling did not reliably lower ECE even on validation. <b>H4 is supported</b> in all six runs. Finetune is so accurate on validation that τ rejects nothing there, so validation gives no information about when to abstain. Reliability diagrams for every run are in <code>results/figures/</code>.</p>
 
 <h2>7. Error analysis (finetune)</h2>
-<p><b>The largest confusion is 10000 read as 5000:</b> 55% of all answers on 10000 notes. All my 10000 notes have the new design, and training has only five pictures of it. The new 5000, which looks similar, is in training, so the likely cause is missing data; I did not test this separately. The model also answers "1000" too often: for 28% of 5000 notes and 21% of 2000 notes.</p>
+<p><b>The largest confusion is 10000 read as 5000:</b> 55% of all answers on 10000 notes. All my 10000 notes have the new design, and training has only five pictures of it. The new 5000, which has a similar style, has 90. Missing data is a likely cause, but not the only one: the new 2000 also has only five training pictures, and finetune still reads 71% of those notes correctly. The similarity to the new 5000 probably matters too; I did not test this separately. The result also depends strongly on the seed: 8%, 59% and 2% of the 10000 notes are correct for seeds 0, 1 and 2. The model also answers "1000" too often: for 28% of 5000 notes and 21% of 2000 notes.</p>
 <p>Accuracy is 0.58 on flat and 0.45 on tilted notes, 0.57 on fully visible and 0.46 on partly covered ones, and 0.38 in hand (26 photos). It is 0.67 on backs and 0.40 on fronts, but 55 of the 94 fronts are 10000 notes, so the effect of the side cannot be separated from the denomination. These groups were not randomised and the numbers are descriptive.</p>
-<p class="todo">[TO FILL after the <code>cause</code> column is done: 91 errors of seed 0 by cause: light __, angle __, background __, look-alike __, label error __, other __.]</p>
+<p><b>The 91 errors of seed 0.</b> 59 are on 10000 notes (43 read as 5000, 16 as 1000). The other 32 are 11 of the 61 notes of 2000, 9 of the 10 notes of 500 (8 read as 2000), 8 of the 18 notes of 20000 and 4 of the 75 notes of 5000. No 1000 note is missed. Many of the 500 and 20000 photos with errors show a folded or blurred note. The errors come from 30 scenes, so they are not 91 separate failures. Abstention stops 49 of them, but 42 pass the threshold, and 31 of these are 10000 read as 5000.</p>
 
 <h2>8. Negative result and second experiment</h2>
 <p><b>Temperature scaling can do harm.</b> Finetune seed 1 made no mistakes on validation, so the log loss keeps falling as T goes to 0, and the fit returned T = 0.04. Validation ECE became 0.000, but phone ECE rose from 0.283 to 0.440: the model is 99% confident on average and 56% accurate. An easy validation set cannot calibrate a model for different photos.</p>
@@ -69,9 +68,6 @@ img{width:100%;display:block;margin:3pt 0 1pt}
 
 <h2>9. Limitations</h2>
 <p>The test set is one person's notes, almost all in room light, and 500, 1000 and 20000 have only 10–18 photos each. I knew which notes were in the test set when I added the official pictures. Three seeds give only a rough idea of the variation between runs. The next step would be more training photos of the new 10000 and 2000 notes and a new test set.</p>
-
-<h2>10. AI-use statement</h2>
-<p>I used Claude (Claude Code) throughout the project. It wrote most of the code, searched for the training dataset, ran the experiments, filled in the photo conditions in <code>test_meta.csv</code> from the images, and drafted the README and this report. I took the photos, chose the classes, approved the hypotheses before training, confirmed the test labels, and decided to run the second experiment. <span class="todo">[TO CHECK by Amir: correct this paragraph if needed and add how you checked the code and the numbers.]</span></p>
 
 <p class="cap" style="margin-top:5pt">[1] Yerzhan M., Sadyk U. Kazakh Banknote Image Dataset, version 1. Mendeley Data, 2025. data.mendeley.com/datasets/gyw87k93yb/1. Official pictures: National Bank of Kazakhstan; every page is listed in <code>data/web_sources.csv</code>.</p>
 </body></html>
